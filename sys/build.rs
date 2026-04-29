@@ -328,6 +328,28 @@ fn main() {
         config.define("CMAKE_CXX_COMPILER", "icpx");
     }
 
+    if target.contains("android") {
+        let ndk_home = env::var("ANDROID_NDK_HOME")
+            .or_else(|_| env::var("NDK_HOME"))
+            .expect("ANDROID_NDK_HOME or NDK_HOME must be set for Android builds");
+        let ndk_home = PathBuf::from(ndk_home);
+        let android_toolchain = ndk_home.join("build/cmake/android.toolchain.cmake");
+        let android_platform =
+            env::var("ANDROID_PLATFORM").unwrap_or_else(|_| String::from("android-24"));
+        let android_abi = android_abi_for_target(&target)
+            .unwrap_or_else(|| panic!("Unsupported Android target: {}", target));
+
+        config
+            .generator("Ninja")
+            .define("CMAKE_TOOLCHAIN_FILE", android_toolchain.display().to_string())
+            .define("ANDROID_NDK", ndk_home.display().to_string())
+            .define("ANDROID_ABI", android_abi)
+            .define("ANDROID_PLATFORM", android_platform)
+            .env("ANDROID_NDK", ndk_home.display().to_string())
+            .env("ANDROID_NDK_HOME", ndk_home.display().to_string())
+            .env("CMAKE_GENERATOR", "Ninja");
+    }
+
     let destination = config.build();
 
     add_link_search_path(&out.join("build")).unwrap();
@@ -396,6 +418,20 @@ fn get_cpp_link_stdlib(target: &str) -> Option<&'static str> {
         Some("c++_shared")
     } else {
         Some("stdc++")
+    }
+}
+
+fn android_abi_for_target(target: &str) -> Option<&'static str> {
+    if target.starts_with("aarch64-linux-android") {
+        Some("arm64-v8a")
+    } else if target.starts_with("armv7-linux-androideabi") {
+        Some("armeabi-v7a")
+    } else if target.starts_with("i686-linux-android") {
+        Some("x86")
+    } else if target.starts_with("x86_64-linux-android") {
+        Some("x86_64")
+    } else {
+        None
     }
 }
 
