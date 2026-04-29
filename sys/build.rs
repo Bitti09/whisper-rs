@@ -105,7 +105,8 @@ fn main() {
     let out = PathBuf::from(env::var("OUT_DIR").unwrap());
     let whisper_root = out.join("whisper.cpp");
 
-    if !whisper_root.exists() {
+    if !whisper_root.join("CMakeLists.txt").exists() {
+        let _ = std::fs::remove_dir_all(&whisper_root);
         std::fs::create_dir_all(&whisper_root).unwrap();
         fs_extra::dir::copy("./whisper.cpp", &out, &Default::default()).unwrap_or_else(|e| {
             panic!(
@@ -137,7 +138,36 @@ fn main() {
         let mut bindings = bindgen::Builder::default()
             .rust_edition(bindgen::RustEdition::Edition2021)
             .rust_target(package_msrv)
+            .layout_tests(false)
             .header("wrapper.h");
+
+        if target.contains("android") {
+            if let Ok(ndk_home) = env::var("NDK_HOME").or_else(|_| env::var("ANDROID_NDK_HOME")) {
+                let sysroot = PathBuf::from(ndk_home)
+                    .join("toolchains")
+                    .join("llvm")
+                    .join("prebuilt")
+                    .join(if cfg!(target_os = "macos") { "darwin-x86_64" } else { "linux-x86_64" })
+                    .join("sysroot");
+                bindings = bindings.clang_arg(format!("--sysroot={}", sysroot.display()));
+            }
+
+            let clang_target = if target.starts_with("armv7-linux-androideabi") {
+                "armv7a-linux-androideabi24"
+            } else if target.starts_with("aarch64-linux-android") {
+                "aarch64-linux-android24"
+            } else if target.starts_with("i686-linux-android") {
+                "i686-linux-android24"
+            } else if target.starts_with("x86_64-linux-android") {
+                "x86_64-linux-android24"
+            } else {
+                ""
+            };
+
+            if !clang_target.is_empty() {
+                bindings = bindings.clang_arg(format!("--target={}", clang_target));
+            }
+        }
 
         #[cfg(feature = "metal")]
         {
