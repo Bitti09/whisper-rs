@@ -447,6 +447,7 @@ fn add_link_search_path(dir: &std::path::Path) -> std::io::Result<()> {
 
 fn get_whisper_cpp_version(whisper_root: &std::path::Path) -> std::io::Result<Option<String>> {
     let cmake_lists = BufReader::new(File::open(whisper_root.join("CMakeLists.txt"))?);
+    let mut parts = [None, None, None];
 
     for line in cmake_lists.lines() {
         let line = line?;
@@ -455,7 +456,23 @@ fn get_whisper_cpp_version(whisper_root: &std::path::Path) -> std::io::Result<Op
             let whisper_cpp_version = suffix.trim_end_matches(')');
             return Ok(Some(whisper_cpp_version.into()));
         }
+
+        for (part, name) in parts.iter_mut().zip([
+            "WHISPER_VERSION_MAJOR",
+            "WHISPER_VERSION_MINOR",
+            "WHISPER_VERSION_PATCH",
+        ]) {
+            if let Some(value) = line
+                .strip_prefix(&format!("set({name} "))
+                .and_then(|rest| rest.strip_suffix(')'))
+            {
+                *part = Some(value.trim().to_string());
+            }
+        }
     }
 
-    Ok(None)
+    Ok(match parts {
+        [Some(major), Some(minor), Some(patch)] => Some(format!("{major}.{minor}.{patch}")),
+        _ => None,
+    })
 }
