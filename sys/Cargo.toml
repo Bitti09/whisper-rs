@@ -42,7 +42,7 @@ intel-sycl = []
 llama-ggml = ["dep:llama-cpp-sys-2"]
 
 [dependencies]
-llama-cpp-sys-2 = { git = "https://github.com/MegalithOfficial/llama-cpp-rs", rev = "3a03f3104eb81ee278a297b701f757f23730cd69", default-features = false, optional = true }
+llama-cpp-sys-2 = { git = "https://github.com/MegalithOfficial/llama-cpp-rs", rev = "68ff4319ea868eff6c7daec281fafa8c1ec4c8b6", default-features = false, optional = true }
 
 [build-dependencies]
 cmake = "0.1"
