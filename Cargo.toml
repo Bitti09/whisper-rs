@@ -38,6 +38,7 @@ metal = ["whisper-rs-sys/metal", "_gpu"]
 vulkan = ["whisper-rs-sys/vulkan", "_gpu", "dep:libc"]
 openmp = ["whisper-rs-sys/openmp"]
 intel-sycl = ["whisper-rs-sys/intel-sycl", "_gpu"]
+llama-ggml = ["whisper-rs-sys/llama-ggml"]
 _gpu = []
 test-with-tiny-model = []
 

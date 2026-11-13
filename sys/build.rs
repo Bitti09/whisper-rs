@@ -320,6 +320,20 @@ fn main() {
         config.define("GGML_OPENMP", "OFF");
     }
 
+    if cfg!(feature = "llama-ggml") {
+        println!("cargo:rerun-if-env-changed=DEP_LLAMA_GGML_CMAKE_DIR");
+        let ggml_cmake_dir = env::var("DEP_LLAMA_GGML_CMAKE_DIR")
+            .expect("llama-cpp-sys-2 did not report the ggml CMake package directory");
+        config.define("WHISPER_USE_SYSTEM_GGML", "ON");
+        config.define(
+            "ggml_DIR",
+            PathBuf::from(ggml_cmake_dir)
+                .join("ggml")
+                .display()
+                .to_string(),
+        );
+    }
+
     if cfg!(feature = "intel-sycl") {
         config.define("BUILD_SHARED_LIBS", "ON");
         config.define("GGML_SYCL", "ON");
@@ -360,11 +374,18 @@ fn main() {
         println!("cargo:rustc-link-lib=ggml");
         println!("cargo:rustc-link-lib=ggml-base");
         println!("cargo:rustc-link-lib=ggml-cpu");
+    } else if cfg!(feature = "llama-ggml") {
+        // llama-cpp-sys-2 links the ggml libraries that whisper was built against.
+        println!("cargo:rustc-link-lib=static=whisper");
     } else {
         println!("cargo:rustc-link-lib=static=whisper");
         println!("cargo:rustc-link-lib=static=ggml");
         println!("cargo:rustc-link-lib=static=ggml-base");
         println!("cargo:rustc-link-lib=static=ggml-cpu");
+    }
+    if cfg!(feature = "llama-ggml") {
+        print_whisper_cpp_version(&whisper_root);
+        return;
     }
     if cfg!(target_os = "macos") || cfg!(feature = "openblas") {
         println!("cargo:rustc-link-lib=static=ggml-blas");
@@ -397,9 +418,13 @@ fn main() {
         println!("cargo:rustc-link-lib=ggml-sycl");
     }
 
+    print_whisper_cpp_version(&whisper_root);
+}
+
+fn print_whisper_cpp_version(whisper_root: &std::path::Path) {
     println!(
         "cargo:WHISPER_CPP_VERSION={}",
-        get_whisper_cpp_version(&whisper_root)
+        get_whisper_cpp_version(whisper_root)
             .expect("Failed to read whisper.cpp CMake config")
             .expect("Could not find whisper.cpp version declaration"),
     );

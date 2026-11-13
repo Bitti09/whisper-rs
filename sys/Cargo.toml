@@ -29,14 +29,20 @@ include = [
 
 [features]
 coreml = []
-cuda = []
-hipblas = []
+cuda = ["llama-cpp-sys-2?/cuda"]
+hipblas = ["llama-cpp-sys-2?/rocm"]
 openblas = []
-metal = []
-vulkan = []
+metal = ["llama-cpp-sys-2?/metal"]
+vulkan = ["llama-cpp-sys-2?/vulkan"]
 force-debug = []
-openmp = []
+openmp = ["llama-cpp-sys-2?/openmp"]
 intel-sycl = []
+# Build whisper.cpp against the ggml that llama-cpp-sys-2 builds instead of its
+# own copy, so a program that links both carries a single ggml.
+llama-ggml = ["dep:llama-cpp-sys-2"]
+
+[dependencies]
+llama-cpp-sys-2 = { git = "https://github.com/MegalithOfficial/llama-cpp-rs", rev = "3a03f3104eb81ee278a297b701f757f23730cd69", default-features = false, optional = true }
 
 [build-dependencies]
 cmake = "0.1"
