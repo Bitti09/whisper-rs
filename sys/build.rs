@@ -220,7 +220,7 @@ fn main() {
         .very_verbose(true)
         .pic(true);
 
-    if cfg!(target_os = "windows") {
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         config.cxxflag("/utf-8");
         println!("cargo:rustc-link-lib=advapi32");
     }
